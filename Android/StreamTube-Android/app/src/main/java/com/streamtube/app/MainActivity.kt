@@ -3,12 +3,10 @@ package com.streamtube.app
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
-import android.content.BroadcastReceiver
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
+import android.app.UiModeManager
+import android.content.*
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -18,6 +16,7 @@ import android.view.OrientationEventListener
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,6 +32,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.streamtube.app.player.PlaybackService
 import com.streamtube.app.ui.ActivityHooks
 import com.streamtube.app.ui.StreamTubeRoot
+import com.streamtube.app.ui.theme.LocalIsTv
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
@@ -53,8 +53,13 @@ class MainActivity : ComponentActivity(), ActivityHooks {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleIntent(intent)
+        val uiModeManager = getSystemService(UI_MODE_SERVICE) as UiModeManager
+        val hasTouchscreen = packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+        val isTv = uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION || !hasTouchscreen
         setContent {
-            StreamTubeRoot(container, this, links, openPlayer, openDownloads)
+            CompositionLocalProvider(LocalIsTv provides isTv) {
+                StreamTubeRoot(container, this, links, openPlayer, openDownloads)
+            }
         }
         container.player.player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {

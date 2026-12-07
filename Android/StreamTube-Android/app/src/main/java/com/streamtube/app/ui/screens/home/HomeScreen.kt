@@ -1,42 +1,27 @@
 package com.streamtube.app.ui.screens.home
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.streamtube.app.AppContainer
@@ -50,27 +35,15 @@ import com.streamtube.app.ui.ListState
 import com.streamtube.app.ui.LocalContainer
 import com.streamtube.app.ui.LocalSettings
 import com.streamtube.app.ui.Pager
-import com.streamtube.app.ui.components.ChipRow
-import com.streamtube.app.ui.components.ContentItemRow
-import com.streamtube.app.ui.components.ErrorState
-import com.streamtube.app.ui.components.HideOnScrollScaffold
-import com.streamtube.app.ui.components.MainTopBar
-import com.streamtube.app.ui.components.OnNearEnd
-import com.streamtube.app.ui.components.ShortCard
-import com.streamtube.app.ui.components.ShortsShelfHeader
-import com.streamtube.app.ui.components.StateMessage
-import com.streamtube.app.ui.components.VideoCard
-import com.streamtube.app.ui.components.VideoCardSkeleton
-import com.streamtube.app.ui.components.ThickDivider
+import com.streamtube.app.ui.components.*
+import com.streamtube.app.ui.theme.LocalIsTv
 import kotlinx.coroutines.async
-import kotlinx.coroutines.launch
-import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** One Home chip and where its videos come from. */
 sealed class HomeTab(val label: String) {
@@ -265,6 +238,7 @@ fun FeedGrid(
     emptyMessage: String,
     shelfShorts: Boolean,
 ) {
+    val isTv = LocalIsTv.current
     val settings = LocalSettings.current
     gridState.OnNearEnd { onMore() }
     // A refresh brings a new first page: start again from its top.
@@ -279,7 +253,7 @@ fun FeedGrid(
         if (settings.hideShorts) emptyList() else visible.filterIsInstance<VideoItem>().filter { it.isShort }
     }
     val regular = remember(visible) { visible.filter { !(it is VideoItem && it.isShort) } }
-    val columns = if (settings.gridColumns > 0) GridCells.Fixed(settings.gridColumns) else GridCells.Adaptive(340.dp)
+    val columns = if (settings.gridColumns > 0) GridCells.Fixed(settings.gridColumns) else GridCells.Adaptive(if (isTv) 240.dp else 340.dp)
 
     com.streamtube.app.ui.components.RefreshBox(state.refreshing, onRefresh, padding.calculateTopPadding(), Modifier.fillMaxSize()) {
         when {

@@ -50,6 +50,8 @@ val LocalExtraColors = staticCompositionLocalOf {
     ExtraColors(true, Color.Gray, Color.DarkGray, Color.White, Color.Black, Color.DarkGray, Color.DarkGray, Color.Black, Color.Red, Color.White, Color.Black)
 }
 
+val LocalIsTv = staticCompositionLocalOf { false }
+
 object StreamTubeTheme {
     val extra: ExtraColors @Composable get() = LocalExtraColors.current
 }
