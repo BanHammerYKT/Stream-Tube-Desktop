@@ -3,32 +3,14 @@ package com.streamtube.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -54,8 +36,10 @@ import com.streamtube.app.data.services.Branding
 import com.streamtube.app.ui.LocalActions
 import com.streamtube.app.ui.LocalContainer
 import com.streamtube.app.ui.LocalSettings
+import com.streamtube.app.ui.theme.LocalIsTv
 import com.streamtube.app.ui.theme.StreamTubeTheme
 import com.streamtube.app.util.Format
+import com.streamtube.app.util.FormatTV
 import kotlinx.coroutines.launch
 
 /** DeArrow's community title and thumbnail for [video], when turned on in Settings. */
@@ -130,6 +114,12 @@ private fun metaLine(v: VideoItem, hideViews: Boolean, includeChannel: Boolean):
     return Format.meta(if (includeChannel) v.channelName else null, views, time)
 }
 
+private fun metaLineTV(v: VideoItem, hideViews: Boolean, includeChannel: Boolean): String {
+    val views = if (hideViews) null else if (v.isLive) FormatTV.watching(v.viewCount) else FormatTV.views(v.viewCount)
+    val time = if (v.isLive) null else v.uploadedAt?.let { FormatTV.relative(it) } ?: v.uploadedText
+    return FormatTV.meta(if (includeChannel) v.channelName else null, views, time)
+}
+
 /** Full-width YouTube-style card: thumbnail, avatar, title and meta line. */
 @Composable
 fun VideoCard(
@@ -139,6 +129,7 @@ fun VideoCard(
     queue: List<VideoItem>? = null,
     edgeToEdge: Boolean = false,
 ) {
+    val isTv = LocalIsTv.current
     val actions = LocalActions.current
     val c = LocalContainer.current
     val s = LocalSettings.current
@@ -159,7 +150,7 @@ fun VideoCard(
             progress = progress,
         )
         Row(Modifier.padding(start = 6.dp, top = 6.dp)) {
-            if (!s.hideChannelAvatars) {
+            if (!isTv && !s.hideChannelAvatars) {
                 val openChannel: () -> Unit = when {
                     video.channelUrl.isNotBlank() -> ({ actions.openChannel(video.channelUrl, video.channelName) })
                     else -> ({
@@ -195,8 +186,8 @@ fun VideoCard(
                 Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        metaLine(video, s.hideViewCounts, includeChannel = true),
-                        style = MaterialTheme.typography.bodySmall,
+                        if (isTv) metaLineTV(video, s.hideViewCounts, includeChannel = true) else metaLine(video, s.hideViewCounts, includeChannel = true),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = if (isTv) 10.sp else 13.sp ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
@@ -223,6 +214,7 @@ fun VideoRow(
     leading: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val isTv = LocalIsTv.current
     val actions = LocalActions.current
     val s = LocalSettings.current
     val branding = rememberBranding(video)
@@ -254,7 +246,7 @@ fun VideoRow(
                 video.channelName, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            val meta = metaLine(video, s.hideViewCounts, includeChannel = false)
+            val meta = if (isTv) metaLineTV(video, s.hideViewCounts, includeChannel = false) else metaLine(video, s.hideViewCounts, includeChannel = false)
             if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
         IconButton(onClick = { actions.showVideoMenu(video, playlistId, fromHistory) }, modifier = Modifier.offset(y = (-6).dp)) {
@@ -395,11 +387,14 @@ fun ContentItemRow(item: ContentItem, progress: Map<String, Float>, videos: List
 
 @Composable
 fun VideoCardSkeleton(rounded: Boolean = LocalSettings.current.roundedThumbnails) {
+    val isTv = LocalIsTv.current
     Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
         Box(Modifier.padding(horizontal = if (rounded) 12.dp else 0.dp).fillMaxWidth().aspectRatio(16f / 9f).shimmer(if (rounded) RoundedCornerShape(12.dp) else RectangleShape))
         Row(Modifier.padding(12.dp)) {
-            Box(Modifier.size(36.dp).shimmer(RoundedCornerShape(50)))
-            Spacer(Modifier.width(12.dp))
+            if (!isTv) {
+                Box(Modifier.size(36.dp).shimmer(RoundedCornerShape(50)))
+                Spacer(Modifier.width(12.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Box(Modifier.fillMaxWidth(0.92f).height(14.dp).shimmer())
                 Spacer(Modifier.height(8.dp))

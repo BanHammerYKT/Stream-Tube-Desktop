@@ -242,7 +242,7 @@ fun FeedGrid(
     val settings = LocalSettings.current
     gridState.OnNearEnd { onMore() }
     // A refresh brings a new first page: start again from its top.
-    val firstKey = state.items.firstOrNull()?.key?.toString()
+    val firstKey = state.items.firstOrNull()?.key
     var seenFirst by rememberSaveable { androidx.compose.runtime.mutableStateOf(firstKey) }
     LaunchedEffect(firstKey) {
         if (firstKey != null && seenFirst != null && firstKey != seenFirst) gridState.scrollToItem(0)
@@ -255,7 +255,7 @@ fun FeedGrid(
     val regular = remember(visible) { visible.filter { !(it is VideoItem && it.isShort) } }
     val columns = if (settings.gridColumns > 0) GridCells.Fixed(settings.gridColumns) else GridCells.Adaptive(if (isTv) 240.dp else 340.dp)
 
-    com.streamtube.app.ui.components.RefreshBox(state.refreshing, onRefresh, padding.calculateTopPadding(), Modifier.fillMaxSize()) {
+    RefreshBox(state.refreshing, onRefresh, padding.calculateTopPadding(), Modifier.fillMaxSize()) {
         when {
             state.loading && state.items.isEmpty() -> LazyVerticalGrid(columns, contentPadding = padding, userScrollEnabled = false) {
                 items(6, span = { GridItemSpan(1) }) { VideoCardSkeleton() }
@@ -304,7 +304,7 @@ fun ShortsShelf(shorts: List<VideoItem>) {
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(shorts, key = { it.id }) { ShortCard(it, shorts, Modifier.width(168.dp)) }
         }
-        androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp))
         ThickDivider()
     }
 }

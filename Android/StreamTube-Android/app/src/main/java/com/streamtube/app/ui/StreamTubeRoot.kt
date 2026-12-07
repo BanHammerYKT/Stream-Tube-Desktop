@@ -7,53 +7,16 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -175,7 +139,7 @@ fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<St
                     context.startActivity(Intent.createChooser(send, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
                 override fun openUrl(url: String) {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }
                 override fun toast(message: String, actionLabel: String?, action: (() -> Unit)?) {
                     scope.launch {
@@ -321,7 +285,7 @@ fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<St
                                 val name = t.route::class.qualifiedName
                                 val selected = currentTab == name
                                 BottomItem(t, selected, settings.showNavLabels, Modifier.weight(1f)) {
-                                    val onRoot = dest?.hasRoute(t.route::class) == true
+                                    val onRoot = dest.hasRoute(t.route::class)
                                     when {
                                         // Already on the tab's main page: scroll it to the top (or refresh), like YouTube.
                                         onRoot -> reselect.tryEmit(t.route)
@@ -412,7 +376,7 @@ private fun AppUpdateDialog(
         is com.streamtube.app.data.update.UpdateState.Error -> "Update failed" to state.release
         else -> return
     }
-    androidx.compose.material3.AlertDialog(
+    AlertDialog(
         onDismissRequest = { if (state !is com.streamtube.app.data.update.UpdateState.Downloading) onDismiss() },
         title = { Text(title) },
         text = {
@@ -432,7 +396,7 @@ private fun AppUpdateDialog(
                 }
                 if (state is com.streamtube.app.data.update.UpdateState.Downloading) {
                     Spacer(Modifier.height(12.dp))
-                    androidx.compose.material3.LinearProgressIndicator(
+                    LinearProgressIndicator(
                         progress = { state.progress },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -448,7 +412,7 @@ private fun AppUpdateDialog(
                     Modifier.fillMaxWidth().clickable { onToggleDeleteAfterInstall(!deleteAfterInstall) }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    androidx.compose.material3.Checkbox(checked = deleteAfterInstall, onCheckedChange = onToggleDeleteAfterInstall)
+                    Checkbox(checked = deleteAfterInstall, onCheckedChange = onToggleDeleteAfterInstall)
                     Spacer(Modifier.size(6.dp))
                     Text("Delete APK after installation", style = MaterialTheme.typography.bodySmall)
                 }
@@ -476,11 +440,11 @@ private fun AppUpdateDialog(
 @Composable
 private fun BottomItem(tab: Tab, selected: Boolean, showLabel: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = androidx.compose.material3.ripple(bounded = false, radius = 36.dp), onClick = onClick),
+        modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = ripple(bounded = false, radius = 36.dp), onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        verticalArrangement = Arrangement.Center,
     ) {
-        androidx.compose.animation.Crossfade(selected, label = "navIcon") { sel ->
+        Crossfade(selected, label = "navIcon") { sel ->
             Icon(if (sel) tab.iconSelected else tab.icon, tab.label, Modifier.size(if (showLabel) 24.dp else 26.dp))
         }
         if (showLabel) Text(tab.label, fontSize = 10.sp, lineHeight = 14.sp, style = MaterialTheme.typography.labelSmall, maxLines = 1)
