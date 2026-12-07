@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.net.http.SslCertificate.restoreState
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -231,13 +230,17 @@ fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<St
                 add(Tab(HomeRoute, "Home", AppIcons.HomeOutlined, AppIcons.Home))
                 if (!settings.hideShortsNavButton) add(Tab(ShortsRoute, "Shorts", AppIcons.ShortsOutlined, AppIcons.Shorts))
                 add(Tab(SubscriptionsRoute, "Subscriptions", AppIcons.SubsOutlined, AppIcons.Subs))
+                if (isTv) add(Tab(HistoryRoute, "History", AppIcons.HistoryOutlined, AppIcons.History))
                 add(Tab(LibraryRoute, "You", AppIcons.LibraryOutlined, AppIcons.Library))
+                if (isTv) add(Tab(SettingsRoute(), "Settings", AppIcons.SettingsOutlined, AppIcons.Settings))
             }
             val start: Any = remember {
                 when (settings.startPage) {
                     "shorts" -> ShortsRoute
                     "subscriptions" -> SubscriptionsRoute
+                    "history" -> HistoryRoute
                     "library" -> LibraryRoute
+                    "settings" -> SettingsRoute
                     else -> HomeRoute
                 }
             }

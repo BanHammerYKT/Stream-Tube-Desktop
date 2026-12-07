@@ -1,5 +1,6 @@
 package com.streamtube.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -7,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,13 +41,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -118,6 +125,80 @@ fun Chip(label: String, selected: Boolean, leading: ImageVector? = null, onClick
             }
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
+    }
+}
+
+@Composable
+fun ChipRowTV(
+    labels: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    downFocusRequester: FocusRequester? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp),
+) {
+    LazyRow(
+        modifier = modifier,
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(labels.size) { i ->
+            val chipModifier = if (downFocusRequester != null) {
+                Modifier.focusProperties {
+                    down = downFocusRequester
+                }
+            } else Modifier
+            ChipTV(labels[i], i == selected, modifier = chipModifier) { onSelect(i) }
+        }
+    }
+}
+
+@Composable
+fun ChipTV(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    leading: ImageVector? = null,
+    onClick: () -> Unit
+) {
+    val extra = StreamTubeTheme.extra
+    var isFocused by remember { mutableStateOf(false) }
+
+    val bg by animateColorAsState(
+        targetValue = if (selected) extra.chipSelected else extra.chip,
+        animationSpec = tween(180),
+        label = "chipBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) extra.onChipSelected else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(180),
+        label = "chipFg"
+    )
+
+    Row(
+        modifier = modifier
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(
+                width = if (isFocused) 2.dp else 0.dp,
+                color = if (isFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .clip(RoundedCornerShape(8.dp))
+            .background(bg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (leading != null) {
+            Icon(leading, contentDescription = null, modifier = Modifier.size(18.dp), tint = fg)
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = fg,
+            maxLines = 1
+        )
     }
 }
 

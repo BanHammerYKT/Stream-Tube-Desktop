@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.streamtube.app.R
 import com.streamtube.app.ui.LocalActions
+import com.streamtube.app.ui.theme.LocalIsTv
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -137,6 +138,7 @@ fun AppLogo(modifier: Modifier = Modifier) {
 /** Top bar of the four main tabs: logo, search and settings. */
 @Composable
 fun MainTopBar(extraActions: @Composable RowScope.() -> Unit = {}) {
+    val isTv = LocalIsTv.current
     val actions = LocalActions.current
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(start = 14.dp, end = 4.dp),
@@ -146,19 +148,20 @@ fun MainTopBar(extraActions: @Composable RowScope.() -> Unit = {}) {
         Spacer(Modifier.weight(1f))
         extraActions()
         IconButton(onClick = { actions.openSearch() }) { Icon(Icons.Outlined.Search, "Search") }
-        IconButton(onClick = { actions.openSettings() }) { Icon(Icons.Outlined.Settings, "Settings") }
+        if (!isTv) IconButton(onClick = { actions.openSettings() }) { Icon(Icons.Outlined.Settings, "Settings") }
     }
 }
 
 /** Top bar of secondary pages: back arrow, title and actions. */
 @Composable
 fun BackTopBar(title: String, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    val isTv = LocalIsTv.current
     val app = LocalActions.current
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = { app.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+        if (!isTv) IconButton(onClick = { app.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         Column(Modifier.weight(1f).padding(start = 4.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)

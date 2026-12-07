@@ -1,10 +1,14 @@
 package com.streamtube.app.ui.icons
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.ui.graphics.Color
@@ -28,6 +32,10 @@ object AppIcons {
     val SubsOutlined = Icons.Outlined.Subscriptions
     val Library = Icons.Filled.VideoLibrary
     val LibraryOutlined = Icons.Outlined.VideoLibrary
+    val History = Icons.Filled.History
+    val HistoryOutlined = Icons.Outlined.History
+    val Settings = Icons.Filled.Settings
+    val SettingsOutlined = Icons.Outlined.Settings
 }
 
 private fun shorts(filled: Boolean): ImageVector =

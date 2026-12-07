@@ -55,12 +55,14 @@ import com.streamtube.app.data.db.SavedPlaylist
 import com.streamtube.app.ui.LocalActions
 import com.streamtube.app.ui.LocalContainer
 import com.streamtube.app.ui.LocalSettings
+import com.streamtube.app.ui.components.BackTopBar
 import com.streamtube.app.ui.components.HideOnScrollScaffold
 import com.streamtube.app.ui.components.MainTopBar
 import com.streamtube.app.ui.components.NameDialog
 import com.streamtube.app.ui.components.PlaylistThumb
 import com.streamtube.app.ui.components.SectionHeader
 import com.streamtube.app.ui.components.VideoThumbnail
+import com.streamtube.app.ui.theme.LocalIsTv
 import com.streamtube.app.ui.theme.StreamTubeTheme
 import kotlinx.coroutines.launch
 
@@ -68,6 +70,7 @@ import kotlinx.coroutines.launch
 /** The "You" tab: history, playlists, downloads and subscriptions. */
 @Composable
 fun LibraryScreen() {
+    val isTv = LocalIsTv.current
     val c = LocalContainer.current
     val actions = LocalActions.current
     val settings = LocalSettings.current
@@ -104,7 +107,9 @@ fun LibraryScreen() {
         }
     }
 
-    HideOnScrollScaffold(header = { MainTopBar() }) { padding ->
+    HideOnScrollScaffold(header = {
+        if (isTv) BackTopBar("Library") else MainTopBar()
+    }) { padding ->
       com.streamtube.app.ui.components.RefreshBox(refreshing || syncing, refresh, padding.calculateTopPadding(), Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 24.dp)) {
             item(key = "account") { AccountHeader(account) { actions.openAccount() } }

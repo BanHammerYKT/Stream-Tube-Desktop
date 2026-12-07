@@ -55,6 +55,7 @@ import com.streamtube.app.ui.LocalActions
 import com.streamtube.app.ui.LocalContainer
 import com.streamtube.app.ui.LocalSettings
 import com.streamtube.app.ui.components.Avatar
+import com.streamtube.app.ui.components.BackTopBar
 import com.streamtube.app.ui.components.ChipRow
 import com.streamtube.app.ui.components.HideOnScrollScaffold
 import com.streamtube.app.ui.components.MainTopBar
@@ -62,6 +63,7 @@ import com.streamtube.app.ui.components.StateMessage
 import com.streamtube.app.ui.components.VideoCard
 import com.streamtube.app.ui.components.VideoCardSkeleton
 import com.streamtube.app.ui.screens.home.ShortsShelf
+import com.streamtube.app.ui.theme.LocalIsTv
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -106,6 +108,7 @@ class SubscriptionsViewModel(private val c: AppContainer) : ViewModel() {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SubscriptionsScreen() {
+    val isTv = LocalIsTv.current
     val c = LocalContainer.current
     val actions = LocalActions.current
     val settings = LocalSettings.current
@@ -132,7 +135,7 @@ fun SubscriptionsScreen() {
 
     HideOnScrollScaffold(header = {
         Column {
-            MainTopBar()
+            if (isTv) BackTopBar("Subscriptions") else MainTopBar()
             val list = subs.orEmpty()
             if (list.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

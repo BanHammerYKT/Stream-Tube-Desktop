@@ -1,5 +1,6 @@
 package com.streamtube.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -27,6 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
+import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
 import coil3.compose.AsyncImage
 import com.streamtube.app.data.model.ChannelItem
 import com.streamtube.app.data.model.ContentItem
@@ -136,65 +140,85 @@ fun VideoCard(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val branding = rememberBranding(video)
     val rounded = s.roundedThumbnails && !edgeToEdge
-    Column(
-        modifier.fillMaxWidth().combinedClickable(
-            onClick = { if (video.isShort && !s.shortsInRegularPlayer) actions.openShort(video) else actions.playVideo(video, queue) },
-            onLongClick = { actions.showVideoMenu(video) },
-        ).padding(bottom = 20.dp)
-    ) {
-        VideoThumbnail(
-            video,
-            Modifier.padding(horizontal = if (rounded) 12.dp else 0.dp),
-            shape = if (rounded) RoundedCornerShape(12.dp) else RectangleShape,
-            thumbnailOverride = branding.thumbnail,
-            progress = progress,
+    Card(
+        onClick = { if (video.isShort && !s.shortsInRegularPlayer) actions.openShort(video) else actions.playVideo(video, queue) },
+        onLongClick = { actions.showVideoMenu(video) },
+        colors = CardDefaults.colors(containerColor = Color.Transparent),
+        modifier = modifier
+            .padding(bottom = 20.dp)
+            .fillMaxWidth(),
+        // Настраиваем поведение при фокусе и нажатии
+        scale = CardDefaults.scale(
+            focusedScale = 1.05f // Лёгкое увеличение при наведении пультом
+        ),
+        border = CardDefaults.border(
+            focusedBorder = Border(
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary), shape = RoundedCornerShape(8.dp)
+            )
         )
-        Row(Modifier.padding(start = 6.dp, top = 6.dp)) {
-            if (!isTv && !s.hideChannelAvatars) {
-                val openChannel: () -> Unit = when {
-                    video.channelUrl.isNotBlank() -> ({ actions.openChannel(video.channelUrl, video.channelName) })
-                    else -> ({
-                        scope.launch {
-                            val url = runCatching { c.youtube.video(video.id).channelUrl }.getOrNull()
-                            if (!url.isNullOrBlank()) actions.openChannel(url, video.channelName)
-                            else actions.toast("Couldn't open the channel")
-                        }
-                    })
-                }
-                Box(
-                    Modifier.size(48.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .clickable(onClick = openChannel),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // Some feeds send no avatar for a few channels: look it up instead of leaving a blank circle.
-                    val avatar by androidx.compose.runtime.produceState(video.channelAvatar ?: c.youtube.knownAvatar(video.channelUrl), video.channelUrl) {
-                        if (value == null) value = c.youtube.channelAvatar(video.channelUrl)
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+        ) {
+            VideoThumbnail(
+                video,
+                Modifier.padding(horizontal = if (rounded) 12.dp else 0.dp),
+                shape = if (rounded) RoundedCornerShape(12.dp) else RectangleShape,
+                thumbnailOverride = branding.thumbnail,
+                progress = progress,
+            )
+            Row(Modifier.padding(start = 6.dp, top = 6.dp)) {
+                if (!isTv && !s.hideChannelAvatars) {
+                    val openChannel: () -> Unit = when {
+                        video.channelUrl.isNotBlank() -> ({ actions.openChannel(video.channelUrl, video.channelName) })
+                        else -> ({
+                            scope.launch {
+                                val url = runCatching { c.youtube.video(video.id).channelUrl }.getOrNull()
+                                if (!url.isNullOrBlank()) actions.openChannel(url, video.channelName)
+                                else actions.toast("Couldn't open the channel")
+                            }
+                        })
                     }
-                    Avatar(avatar, 36.dp)
+                    Box(
+                        Modifier.size(48.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .clickable(onClick = openChannel),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        // Some feeds send no avatar for a few channels: look it up instead of leaving a blank circle.
+                        val avatar by androidx.compose.runtime.produceState(video.channelAvatar ?: c.youtube.knownAvatar(video.channelUrl), video.channelUrl) {
+                            if (value == null) value = c.youtube.channelAvatar(video.channelUrl)
+                        }
+                        Avatar(avatar, 36.dp)
+                    }
+                    Spacer(Modifier.width(6.dp))
+                } else {
+                    Spacer(Modifier.width(6.dp))
                 }
-                Spacer(Modifier.width(6.dp))
-            } else {
-                Spacer(Modifier.width(6.dp))
-            }
-            Column(Modifier.weight(1f).padding(top = 7.dp)) {
-                Text(
-                    branding.title ?: video.title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 21.sp),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(3.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(top = 7.dp)) {
                     Text(
-                        if (isTv) metaLineTV(video, s.hideViewCounts, includeChannel = true) else metaLine(video, s.hideViewCounts, includeChannel = true),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = if (isTv) 10.sp else 13.sp ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        branding.title ?: video.title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 21.sp),
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.height(3.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (isTv) metaLineTV(video, s.hideViewCounts, includeChannel = true) else metaLine(video, s.hideViewCounts, includeChannel = true),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = if (isTv) 10.sp else 13.sp ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-            }
-            IconButton(onClick = { actions.showVideoMenu(video) }, modifier = Modifier.offset(y = (-8).dp)) {
-                Icon(Icons.Filled.MoreVert, "More", Modifier.size(20.dp))
+                if (!isTv) {
+                    IconButton(
+                        onClick = { actions.showVideoMenu(video) },
+                        modifier = Modifier.offset(y = (-8).dp)
+                    ) {
+                        Icon(Icons.Filled.MoreVert, "More", Modifier.size(20.dp))
+                    }
+                }
             }
         }
     }

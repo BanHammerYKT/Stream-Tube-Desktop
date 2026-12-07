@@ -19,6 +19,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.repeatOnLifecycle
@@ -169,6 +172,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
 
 @Composable
 fun HomeScreen() {
+    val isTv = LocalIsTv.current
     val c = LocalContainer.current
     val vm: HomeViewModel = viewModel { HomeViewModel(c) }
     val settings = LocalSettings.current
@@ -189,11 +193,16 @@ fun HomeScreen() {
         if (g == null || (g.firstVisibleItemIndex == 0 && g.firstVisibleItemScrollOffset == 0)) vm.pager(tab).load(refresh = true)
         else if (g.firstVisibleItemIndex > 12) g.scrollToItem(0) else g.animateScrollToItem(0)
     }
+    val firstGridItemFocusRequester = remember { FocusRequester() }
 
     HideOnScrollScaffold(header = {
         Column {
             MainTopBar()
-            ChipRow(tabs.map { it.label }, selected, { selected = it }, Modifier.padding(bottom = 8.dp))
+            if (isTv) {
+                ChipRowTV(tabs.map { it.label }, selected, { selected = it }, Modifier.padding(bottom = 8.dp), firstGridItemFocusRequester)
+            } else {
+                ChipRow(tabs.map { it.label }, selected, { selected = it }, Modifier.padding(bottom = 8.dp))
+            }
         }
     }) { padding ->
         AnimatedContent(
@@ -208,6 +217,7 @@ fun HomeScreen() {
             val progress by vm.progress.collectAsState()
             FeedGrid(
                 gridState = gridStates.getOrPut(t) { androidx.compose.foundation.lazy.grid.LazyGridState() },
+                firstGridItemFocusRequester = firstGridItemFocusRequester,
                 state = state,
                 filter = filter,
                 progress = progress,
@@ -228,6 +238,7 @@ fun HomeScreen() {
 fun FeedGrid(
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     state: ListState<ContentItem>,
+    firstGridItemFocusRequester: FocusRequester,
     filter: ContentFilter?,
     progress: Map<String, Float>,
     padding: PaddingValues,
@@ -243,7 +254,7 @@ fun FeedGrid(
     gridState.OnNearEnd { onMore() }
     // A refresh brings a new first page: start again from its top.
     val firstKey = state.items.firstOrNull()?.key
-    var seenFirst by rememberSaveable { androidx.compose.runtime.mutableStateOf(firstKey) }
+    var seenFirst by rememberSaveable { mutableStateOf(firstKey) }
     LaunchedEffect(firstKey) {
         if (firstKey != null && seenFirst != null && firstKey != seenFirst) gridState.scrollToItem(0)
         seenFirst = firstKey
@@ -253,9 +264,10 @@ fun FeedGrid(
         if (settings.hideShorts) emptyList() else visible.filterIsInstance<VideoItem>().filter { it.isShort }
     }
     val regular = remember(visible) { visible.filter { !(it is VideoItem && it.isShort) } }
-    val columns = if (settings.gridColumns > 0) GridCells.Fixed(settings.gridColumns) else GridCells.Adaptive(if (isTv) 240.dp else 340.dp)
+    val columns = if (settings.gridColumns > 0) GridCells.Fixed(settings.gridColumns) else GridCells.Adaptive(if (isTv) 200.dp else 340.dp)
 
-    RefreshBox(state.refreshing, onRefresh, padding.calculateTopPadding(), Modifier.fillMaxSize()) {
+    @Composable
+    fun content() {
         when {
             state.loading && state.items.isEmpty() -> LazyVerticalGrid(columns, contentPadding = padding, userScrollEnabled = false) {
                 items(6, span = { GridItemSpan(1) }) { VideoCardSkeleton() }
@@ -273,11 +285,11 @@ fun FeedGrid(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 val head = if (shelfShorts && shorts.isNotEmpty()) regular.take(2) else regular
-                videoItems(head, progress)
+                videoItems(head, firstGridItemFocusRequester, progress)
                 if (shorts.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "shorts-shelf") { ShortsShelf(shorts) }
                 }
-                if (shelfShorts && shorts.isNotEmpty()) videoItems(regular.drop(2), progress)
+                if (shelfShorts && shorts.isNotEmpty()) videoItems(regular.drop(2), null, progress)
                 if (state.loadingMore) item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.width(28.dp)) }
                 }
@@ -285,12 +297,26 @@ fun FeedGrid(
             }
         }
     }
+
+    if (isTv) {
+        Box(Modifier.fillMaxSize()) {
+            content()
+        }
+    } else {
+        RefreshBox(state.refreshing, onRefresh, padding.calculateTopPadding(), Modifier.fillMaxSize()) {
+            content()
+        }
+    }
 }
 
-private fun LazyGridScope.videoItems(items: List<ContentItem>, progress: Map<String, Float>) {
+private fun LazyGridScope.videoItems(
+    items: List<ContentItem>,
+    firstGridItemFocusRequester: FocusRequester? = null,
+    progress: Map<String, Float>
+) {
     items(items.size, key = { items[it].key }, contentType = { items[it]::class }) { i ->
         when (val item = items[i]) {
-            is VideoItem -> VideoCard(item, Modifier.animateItem(), progress = progress[item.id] ?: 0f)
+            is VideoItem -> VideoCard(item, modifier = if (i == 0 && firstGridItemFocusRequester != null) Modifier.focusRequester(firstGridItemFocusRequester) else Modifier.animateItem(), progress = progress[item.id] ?: 0f)
             else -> ContentItemRow(item, progress)
         }
     }
