@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.net.http.SslCertificate.restoreState
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,11 +33,14 @@ import androidx.core.net.toUri
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.tv.material3.NavigationDrawer
+import androidx.tv.material3.NavigationDrawerItem
 import com.streamtube.app.AppContainer
 import com.streamtube.app.data.ResolvedLink
 import com.streamtube.app.data.model.VideoItem
@@ -59,6 +64,7 @@ import com.streamtube.app.ui.screens.subscriptions.SubscriptionsScreen
 import com.streamtube.app.ui.screens.watch.PlayerSheet
 import com.streamtube.app.ui.screens.watch.PlayerSheetState
 import com.streamtube.app.ui.screens.watch.VideoSurface
+import com.streamtube.app.ui.theme.LocalIsTv
 import com.streamtube.app.ui.theme.StreamTubeTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -81,6 +87,7 @@ private data class Tab(val route: Any, val label: String, val icon: ImageVector,
 fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<String>, openPlayer: Flow<Unit>, openDownloads: Flow<Unit>) {
     val settings by container.settings.settings.collectAsState()
     StreamTubeTheme(settings) {
+        val isTv = LocalIsTv.current
         val context = LocalContext.current
         val nav = rememberNavController()
         val sheet = remember { PlayerSheetState() }
@@ -214,6 +221,7 @@ fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<St
             val backStack by nav.currentBackStackEntryAsState()
             val dest = backStack?.destination
             val showBottomBar = dest != null && !(dest.hasRoute<SearchRoute>() || dest.hasRoute<SettingsRoute>() || dest.hasRoute<ShortsViewerRoute>() || (settings.shortsFullscreen && dest.hasRoute<ShortsRoute>()) || dest.hasRoute<WebSignInRoute>() || dest.hasRoute<AccountRoute>())
+            val drawerState = androidx.tv.material3.rememberDrawerState(initialValue = androidx.tv.material3.DrawerValue.Closed)
             val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val barHeight = if (showBottomBar) 56.dp + navInset else navInset
             val p = if (hasPlayer) sheet.progress.value else 0f
@@ -242,39 +250,9 @@ fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<St
             val currentTab = activeTab ?: start::class.qualifiedName
 
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                NavHost(
-                    navController = nav,
-                    startDestination = start,
-                    modifier = Modifier.fillMaxSize().padding(bottom = barHeight + miniSpace),
-                    enterTransition = { pushEnter() },
-                    exitTransition = { pushExit() },
-                    popEnterTransition = { popEnter() },
-                    popExitTransition = { popExit() },
-                ) {
-                    composable<HomeRoute>(enterTransition = { tabEnter() }, exitTransition = { tabExit() }, popEnterTransition = { tabEnter() }, popExitTransition = { tabExit() }) { HomeScreen() }
-                    composable<ShortsRoute>(enterTransition = { tabEnter() }, exitTransition = { tabExit() }, popEnterTransition = { tabEnter() }, popExitTransition = { tabExit() }) { ShortsScreen(session = null) }
-                    composable<SubscriptionsRoute>(enterTransition = { tabEnter() }, exitTransition = { tabExit() }, popEnterTransition = { tabEnter() }, popExitTransition = { tabExit() }) { SubscriptionsScreen() }
-                    composable<LibraryRoute>(enterTransition = { tabEnter() }, exitTransition = { tabExit() }, popEnterTransition = { tabEnter() }, popExitTransition = { tabExit() }) { LibraryScreen() }
-                    composable<SearchRoute> { SearchScreen(it.toRoute<SearchRoute>().query) }
-                    composable<ChannelRoute> { val r = it.toRoute<ChannelRoute>(); ChannelScreen(r.url, r.name) }
-                    composable<PlaylistRoute> { PlaylistScreen(it.toRoute<PlaylistRoute>().url) }
-                    composable<LocalPlaylistRoute> { LocalPlaylistScreen(it.toRoute<LocalPlaylistRoute>().id) }
-                    composable<HistoryRoute> { HistoryScreen() }
-                    composable<DownloadsRoute> { DownloadsScreen() }
-                    composable<ChannelsRoute> { ChannelsScreen() }
-                    composable<SettingsRoute> { SettingsScreen(it.toRoute<SettingsRoute>().category) }
-                    composable<ShortsViewerRoute> { ShortsScreen(session = shortsSession) }
-                    composable<AccountRoute> { com.streamtube.app.ui.screens.account.AccountScreen(onWebSignIn = { nav.navigate(WebSignInRoute) }) }
-                    composable<WebSignInRoute>(enterTransition = { slideInVertically(tween(DURATION)) { it / 6 } + fadeIn(tween(DURATION)) }, popExitTransition = { slideOutVertically(tween(DURATION)) { it / 6 } + fadeOut(tween(DURATION / 2)) }) {
-                        com.streamtube.app.ui.screens.account.WebSignInScreen { message ->
-                            nav.popBackStack()
-                            message?.let { actions.toast(it) }
-                        }
-                    }
-                }
-
                 // Bottom navigation slides away as the player opens.
-                if (showBottomBar && !sheet.fullscreen) {
+                if (showBottomBar && !sheet.fullscreen && !isTv) {
+                    AppNavHost(nav, start, Modifier.fillMaxSize().padding(bottom = barHeight + miniSpace), shortsSession, actions)
                     Column(
                         Modifier.align(Alignment.BottomStart).fillMaxWidth().offset(y = barHeight * p)
                             .background(MaterialTheme.colorScheme.background)
@@ -311,6 +289,66 @@ fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<St
                             }
                         }
                         Spacer(Modifier.height(navInset))
+                    }
+                }
+
+                // Nav drawer for TVs
+                if (!sheet.fullscreen && isTv) {
+                    NavigationDrawer(
+                        drawerState = drawerState,
+                        drawerContent = {
+                            Column(
+                                modifier = Modifier
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .fillMaxHeight()
+                                    .padding(12.dp)
+                                    .selectableGroup(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                tabs.forEach { item ->
+                                    val name = item.route::class.qualifiedName
+                                    val selected = currentTab == name
+                                    NavigationDrawerItem(
+                                        selected = selected,
+                                        onClick = {
+                                            val onRoot = dest!!.hasRoute(item.route::class)
+                                            when {
+                                                // Already on the tab's main page: scroll it to the top (or refresh), like YouTube.
+                                                onRoot -> reselect.tryEmit(item.route)
+                                                // Deeper inside the same tab: back to its main page.
+                                                selected -> {
+                                                    if (!nav.popBackStack(item.route, inclusive = false)) {
+                                                        nav.navigate(item.route) {
+                                                            popUpTo(nav.graph.findStartDestination().id)
+                                                            launchSingleTop = true
+                                                        }
+                                                    }
+                                                }
+                                                else -> {
+                                                    activeTab = name
+                                                    nav.navigate(item.route) {
+                                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                }
+                                            }
+                                            drawerState.setValue(androidx.tv.material3.DrawerValue.Closed)
+                                        },
+                                        leadingContent = {
+                                            Icon(
+                                                imageVector = item.icon,
+                                                contentDescription = item.label
+                                            )
+                                        }
+                                    ) {
+                                        Text(text = item.label)
+                                    }
+                                }
+                            }
+                        }
+                    ) {
+                        AppNavHost(nav, start, Modifier.fillMaxSize().padding(bottom = miniSpace), shortsSession, actions)
                     }
                 }
 
@@ -355,6 +393,46 @@ fun StreamTubeRoot(container: AppContainer, hooks: ActivityHooks, links: Flow<St
                     onInstall = { file -> container.updater.launchInstaller(file) },
                     onDismiss = { container.updater.dismissDialog() },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppNavHost(
+    nav: NavHostController,
+    start: Any,
+    modifier: Modifier,
+    shortsSession: ShortsSession?,
+    actions: AppActions,
+) {
+    NavHost(
+        navController = nav,
+        startDestination = start,
+        modifier = modifier,
+        enterTransition = { pushEnter() },
+        exitTransition = { pushExit() },
+        popEnterTransition = { popEnter() },
+        popExitTransition = { popExit() },
+    ) {
+        composable<HomeRoute>(enterTransition = { tabEnter() }, exitTransition = { tabExit() }, popEnterTransition = { tabEnter() }, popExitTransition = { tabExit() }) { HomeScreen() }
+        composable<ShortsRoute>(enterTransition = { tabEnter() }, exitTransition = { tabExit() }, popEnterTransition = { tabEnter() }, popExitTransition = { tabExit() }) { ShortsScreen(session = null) }
+        composable<SubscriptionsRoute>(enterTransition = { tabEnter() }, exitTransition = { tabExit() }, popEnterTransition = { tabEnter() }, popExitTransition = { tabExit() }) { SubscriptionsScreen() }
+        composable<LibraryRoute>(enterTransition = { tabEnter() }, exitTransition = { tabExit() }, popEnterTransition = { tabEnter() }, popExitTransition = { tabExit() }) { LibraryScreen() }
+        composable<SearchRoute> { SearchScreen(it.toRoute<SearchRoute>().query) }
+        composable<ChannelRoute> { val r = it.toRoute<ChannelRoute>(); ChannelScreen(r.url, r.name) }
+        composable<PlaylistRoute> { PlaylistScreen(it.toRoute<PlaylistRoute>().url) }
+        composable<LocalPlaylistRoute> { LocalPlaylistScreen(it.toRoute<LocalPlaylistRoute>().id) }
+        composable<HistoryRoute> { HistoryScreen() }
+        composable<DownloadsRoute> { DownloadsScreen() }
+        composable<ChannelsRoute> { ChannelsScreen() }
+        composable<SettingsRoute> { SettingsScreen(it.toRoute<SettingsRoute>().category) }
+        composable<ShortsViewerRoute> { ShortsScreen(session = shortsSession) }
+        composable<AccountRoute> { com.streamtube.app.ui.screens.account.AccountScreen(onWebSignIn = { nav.navigate(WebSignInRoute) }) }
+        composable<WebSignInRoute>(enterTransition = { slideInVertically(tween(DURATION)) { it / 6 } + fadeIn(tween(DURATION)) }, popExitTransition = { slideOutVertically(tween(DURATION)) { it / 6 } + fadeOut(tween(DURATION / 2)) }) {
+            com.streamtube.app.ui.screens.account.WebSignInScreen { message ->
+                nav.popBackStack()
+                message?.let { actions.toast(it) }
             }
         }
     }
