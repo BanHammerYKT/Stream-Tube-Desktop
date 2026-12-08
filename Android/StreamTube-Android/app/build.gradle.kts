@@ -122,7 +122,8 @@ dependencies {
     implementation(libs.compose.material.icons)
     implementation(libs.compose.animation)
     debugImplementation(libs.compose.ui.tooling)
-    debugImplementation(libs.tv.material)
+
+    implementation(libs.androidx.tv.material)
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.dash)
