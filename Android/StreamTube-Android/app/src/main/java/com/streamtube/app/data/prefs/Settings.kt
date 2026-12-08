@@ -138,6 +138,7 @@ data class AppSettings(
     // DeArrow
     val daTitles: Boolean = false,
     val daThumbnails: Boolean = false,
+    val daThumbnailsPos: Int = 0,
     val daServer: String = "https://sponsor.ajay.app",
     val daThumbServer: String = "https://dearrow-thumb.ajay.app",
     // Downloads
@@ -231,6 +232,7 @@ object K {
     val rydShorts = booleanPreferencesKey("ryd_shorts")
     val daTitles = booleanPreferencesKey("da_titles")
     val daThumbnails = booleanPreferencesKey("da_thumbnails")
+    val daThumbnailsPos = intPreferencesKey("da_thumbnails_pos")
     val daServer = stringPreferencesKey("da_server")
     val daThumbServer = stringPreferencesKey("da_thumb_server")
     val dlQuality = intPreferencesKey("dl_quality")
@@ -333,6 +335,7 @@ fun Preferences.toSettings(): AppSettings {
         rydShorts = this[K.rydShorts] ?: d.rydShorts,
         daTitles = this[K.daTitles] ?: d.daTitles,
         daThumbnails = this[K.daThumbnails] ?: d.daThumbnails,
+        daThumbnailsPos = this[K.daThumbnailsPos] ?: d.daThumbnailsPos,
         daServer = this[K.daServer] ?: d.daServer,
         daThumbServer = this[K.daThumbServer] ?: d.daThumbServer,
         dlQuality = this[K.dlQuality] ?: d.dlQuality,

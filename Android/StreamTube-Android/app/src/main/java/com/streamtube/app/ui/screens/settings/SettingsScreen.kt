@@ -367,6 +367,7 @@ private fun rydItems(s: AppSettings, e: SettingsEnv): List<PrefItem> = listOf(
 private fun deArrowItems(s: AppSettings, e: SettingsEnv): List<PrefItem> = listOf(
     PrefItem.Toggle("DeArrow titles", "Clickbait titles are replaced with community ones", "Original video titles", s.daTitles) { e.set(K.daTitles, it) },
     PrefItem.Toggle("DeArrow thumbnails", "Thumbnails are replaced with a frame from the video", "Original thumbnails", s.daThumbnails) { e.set(K.daThumbnails, it) },
+    PrefItem.Choice("Fallback", description = "When no submitted thumbnail exists", options = listOf("Original", "From Start", "From Middle", "From End"), selected = s.daThumbnailsPos) { e.set(K.daThumbnailsPos, it) },
     PrefItem.Group("Servers"),
     PrefItem.Input("API server", s.daServer, s.daServer, "https://sponsor.ajay.app") { e.set(K.daServer, it.ifBlank { AppSettings().daServer }.trimEnd('/')) },
     PrefItem.Input("Thumbnail server", s.daThumbServer, s.daThumbServer, "https://dearrow-thumb.ajay.app") { e.set(K.daThumbServer, it.ifBlank { AppSettings().daThumbServer }.trimEnd('/')) },

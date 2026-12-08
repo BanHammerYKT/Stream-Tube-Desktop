@@ -132,7 +132,7 @@ class DeArrow {
 
     fun cached(videoId: String): Branding? = cache[videoId]
 
-    suspend fun branding(server: String, thumbServer: String, videoId: String): Branding {
+    suspend fun branding(server: String, thumbServer: String, videoId: String, thumbPos: Int = 0): Branding {
         cache[videoId]?.let { return it }
         val prefix = sha256(videoId).take(4)
         val body = getText("${server.trimEnd('/')}/api/branding/$prefix")
@@ -142,7 +142,7 @@ class DeArrow {
             val title = b?.titles?.firstOrNull { !it.original && (it.locked || it.votes >= 0) }?.title?.let(::cleanTitle)
             val thumb = b?.thumbnails?.firstOrNull { !it.original && (it.locked || it.votes >= 0) && it.timestamp != null }?.let {
                 "${thumbServer.trimEnd('/')}/api/v1/getThumbnail?videoID=$videoId&time=${it.timestamp}"
-            }
+            } ?: if (thumbPos > 0) "https://i.ytimg.com/vi/$videoId/hq${thumbPos + 1}.jpg" else null
             Branding(title, thumb)
         }
         cache[videoId] = result

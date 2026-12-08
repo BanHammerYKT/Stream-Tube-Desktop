@@ -1,5 +1,6 @@
 package com.streamtube.app.ui.components
 
+import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -58,7 +59,7 @@ fun rememberBranding(video: VideoItem): Branding {
     if (!s.daTitles && !s.daThumbnails) return Branding(null, null)
     val initial = remember(video.id) { c.deArrow.cached(video.id) ?: Branding(null, null) }
     val b by produceState(initial, video.id) {
-        value = runCatching { c.deArrow.branding(s.daServer, s.daThumbServer, video.id) }.getOrDefault(Branding(null, null))
+        value = runCatching { c.deArrow.branding(s.daServer, s.daThumbServer, video.id, s.daThumbnailsPos) }.getOrDefault(Branding(null, null))
     }
     return Branding(b.title.takeIf { s.daTitles }, b.thumbnail.takeIf { s.daThumbnails })
 }
