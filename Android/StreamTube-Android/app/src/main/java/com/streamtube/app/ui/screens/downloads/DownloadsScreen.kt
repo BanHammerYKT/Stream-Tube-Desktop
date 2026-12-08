@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -87,7 +88,7 @@ fun DownloadsScreen() {
     val actions = LocalActions.current
     val context = LocalContext.current
     val list by c.downloads.downloads.collectAsState(null)
-    var chip by rememberSaveable { mutableStateOf(0) }
+    var chip by rememberSaveable { mutableIntStateOf(0) }
     var confirmDelete by remember { mutableStateOf<DownloadEntity?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -109,7 +110,7 @@ fun DownloadsScreen() {
     Column(Modifier.fillMaxSize()) {
         BackTopBar("Downloads", list?.let { l -> l.count { it.status == DownloadEntity.DONE }.takeIf { it > 0 }?.let { "$it downloaded • ${Format.bytes(l.filter { d -> d.status == DownloadEntity.DONE }.sumOf { d -> d.totalBytes })}" } })
         val all = list
-        if (all != null && all.isNotEmpty()) ChipRow(listOf("All", "Videos", "Audio"), chip, { chip = it }, Modifier.padding(bottom = 6.dp))
+        if (!all.isNullOrEmpty()) ChipRow(listOf("All", "Videos", "Audio"), chip, { chip = it }, Modifier.padding(bottom = 6.dp))
         val shown = remember(all, chip) {
             all.orEmpty().filter { when (chip) { 1 -> !it.audioOnly; 2 -> it.audioOnly; else -> true } }
         }

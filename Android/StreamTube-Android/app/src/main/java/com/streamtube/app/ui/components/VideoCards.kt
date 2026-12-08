@@ -1,5 +1,7 @@
 package com.streamtube.app.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +44,7 @@ import com.streamtube.app.ui.LocalActions
 import com.streamtube.app.ui.LocalContainer
 import com.streamtube.app.ui.LocalSettings
 import com.streamtube.app.ui.LocalIsTv
+import com.streamtube.app.ui.icons.AppIcons.Shorts
 import com.streamtube.app.ui.theme.StreamTubeTheme
 import com.streamtube.app.util.Format
 import com.streamtube.app.util.FormatTV
@@ -137,7 +141,7 @@ fun VideoCard(
     val actions = LocalActions.current
     val c = LocalContainer.current
     val s = LocalSettings.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
     val branding = rememberBranding(video)
     val rounded = s.roundedThumbnails && !edgeToEdge
     Card(
@@ -186,7 +190,7 @@ fun VideoCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         // Some feeds send no avatar for a few channels: look it up instead of leaving a blank circle.
-                        val avatar by androidx.compose.runtime.produceState(video.channelAvatar ?: c.youtube.knownAvatar(video.channelUrl), video.channelUrl) {
+                        val avatar by produceState(video.channelAvatar ?: c.youtube.knownAvatar(video.channelUrl), video.channelUrl) {
                             if (value == null) value = c.youtube.channelAvatar(video.channelUrl)
                         }
                         Avatar(avatar, 36.dp)
@@ -384,10 +388,10 @@ fun PlaylistThumb(url: String?, count: Long, modifier: Modifier = Modifier, shap
 @Composable
 fun SubscribeButton(subscribed: Boolean, onClick: () -> Unit, compact: Boolean = false) {
     val extra = StreamTubeTheme.extra
-    val bg by androidx.compose.animation.animateColorAsState(if (subscribed) extra.chip else extra.subscribe, label = "subBg")
-    val fg by androidx.compose.animation.animateColorAsState(if (subscribed) MaterialTheme.colorScheme.onSurface else extra.onSubscribe, label = "subFg")
-    androidx.compose.material3.Surface(onClick = onClick, shape = RoundedCornerShape(18.dp), color = bg, contentColor = fg) {
-        androidx.compose.animation.AnimatedContent(subscribed, label = "sub") { sub ->
+    val bg by animateColorAsState(if (subscribed) extra.chip else extra.subscribe, label = "subBg")
+    val fg by animateColorAsState(if (subscribed) MaterialTheme.colorScheme.onSurface else extra.onSubscribe, label = "subFg")
+    Surface(onClick = onClick, shape = RoundedCornerShape(18.dp), color = bg, contentColor = fg) {
+        AnimatedContent(subscribed, label = "sub") { sub ->
             Text(
                 if (sub) "Subscribed" else "Subscribe",
                 style = MaterialTheme.typography.labelLarge,
@@ -446,7 +450,7 @@ fun VideoRowSkeleton() {
 @Composable
 fun ShortsShelfHeader(modifier: Modifier = Modifier) {
     Row(modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(com.streamtube.app.ui.icons.AppIcons.Shorts, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        Icon(Shorts, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(8.dp))
         Text("Shorts", style = MaterialTheme.typography.titleLarge)
     }

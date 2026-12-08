@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.streamtube.app.data.innertube.ChannelHome
 import com.streamtube.app.data.model.ChannelDetails
 import com.streamtube.app.data.model.ChannelItem
+import com.streamtube.app.data.model.ContentItem
 import com.streamtube.app.data.model.PlaylistItem
 import com.streamtube.app.data.model.VideoItem
 import com.streamtube.app.ui.LocalActions
@@ -104,11 +105,11 @@ internal fun HomeTab(vm: ChannelViewModel, d: ChannelDetails) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         val shorts = items.filterIsInstance<VideoItem>().map { it.copy(isShort = true) }
                         items(items, key = { it.key }) { item ->
-                            when {
-                                item is VideoItem && (shelf.shorts || item.isShort) -> ShortCard(item.copy(isShort = true), shorts, Modifier.width(150.dp))
-                                item is VideoItem -> ShelfVideo(item, progress[item.id] ?: 0f)
-                                item is PlaylistItem -> ShelfPlaylist(item)
-                                item is ChannelItem -> ShelfChannel(item)
+                            when (item) {
+                                is VideoItem if (shelf.shorts || item.isShort) -> ShortCard(item.copy(isShort = true), shorts, Modifier.width(150.dp))
+                                is VideoItem -> ShelfVideo(item, progress[item.id] ?: 0f)
+                                is PlaylistItem -> ShelfPlaylist(item)
+                                is ChannelItem -> ShelfChannel(item)
                             }
                         }
                     }
@@ -119,7 +120,7 @@ internal fun HomeTab(vm: ChannelViewModel, d: ChannelDetails) {
 }
 
 @Composable
-private fun ShelfListItem(item: com.streamtube.app.data.model.ContentItem, d: ChannelDetails, progress: Map<String, Float>) {
+private fun ShelfListItem(item: ContentItem, d: ChannelDetails, progress: Map<String, Float>) {
     when (item) {
         is VideoItem -> VideoRow(item.copy(channelName = item.channelName.ifBlank { d.name }), progress = progress[item.id] ?: 0f)
         is PlaylistItem -> com.streamtube.app.ui.components.PlaylistRow(item)

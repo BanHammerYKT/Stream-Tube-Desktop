@@ -1,6 +1,8 @@
 package com.streamtube.app.ui.screens.channel
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +73,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -80,6 +84,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.streamtube.app.AppContainer
 import com.streamtube.app.data.ContentFilter
+import com.streamtube.app.data.innertube.YouTubeWeb.channelHome
 import com.streamtube.app.data.model.ChannelDetails
 import com.streamtube.app.data.model.ChannelTab
 import com.streamtube.app.data.model.ContentItem
@@ -103,6 +108,7 @@ import com.streamtube.app.ui.components.rememberRichText
 import com.streamtube.app.ui.describe
 import com.streamtube.app.ui.theme.StreamTubeTheme
 import com.streamtube.app.util.Format
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -110,6 +116,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 
 class ChannelViewModel(private val c: AppContainer, private val url: String) : ViewModel() {
@@ -126,15 +133,15 @@ class ChannelViewModel(private val c: AppContainer, private val url: String) : V
     private val pagers = HashMap<String, Pager<ContentItem>>()
     private val _home = MutableStateFlow(HomeState())
     internal val home: StateFlow<HomeState> = _home.asStateFlow()
-    private var homeJob: kotlinx.coroutines.Job? = null
+    private var homeJob: Job? = null
 
     internal fun loadHome(channelId: String, force: Boolean = false) {
         if (!force && (_home.value.home != null || homeJob?.isActive == true)) return
         _home.value = HomeState()
         homeJob = viewModelScope.launch {
             _home.value = try {
-                HomeState(com.streamtube.app.data.innertube.YouTubeWeb.channelHome(channelId))
-            } catch (e: kotlinx.coroutines.CancellationException) {
+                HomeState(channelHome(channelId))
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 HomeState(error = describe(e))
@@ -240,10 +247,9 @@ fun ChannelScreen(url: String, name: String?) {
                 }
             }
         }
-        val d = details
-        when {
-            d == null && error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ErrorState(error!!, onRetry = { vm.load() }) }
-            d == null -> Column { ChannelHeaderSkeleton(); repeat(3) { VideoCardSkeleton() } }
+        when (val d = details) {
+            null if error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ErrorState(error!!, onRetry = { vm.load() }) }
+            null -> Column { ChannelHeaderSkeleton(); repeat(3) { VideoCardSkeleton() } }
             else -> BoxWithConstraints(Modifier.fillMaxSize().nestedScroll(connection).clip(RoundedCornerShape(0.dp))) {
                 val tabs = remember(d) { listOf(ChannelTab("Home", null)) + d.tabs.filter { it.name != "Home" } + ChannelTab("About", null) }
                 val pagerState = rememberPagerState { tabs.size }
@@ -252,9 +258,7 @@ fun ChannelScreen(url: String, name: String?) {
                 val density = LocalDensity.current
                 var tabsHeight by remember { mutableIntStateOf(0) }
                 Column(
-                    Modifier.wrapContentHeight(Alignment.Top, unbounded = true)
-                        .offset { IntOffset(0, offset.roundToInt()) }
-                ) {
+                    Modifier.wrapContentHeight(Alignment.Top, unbounded = true).offset { IntOffset(0, offset.roundToInt()) }) {
                     Box(Modifier.onSizeChanged { headerHeight = it.height }) {
                         ChannelHeader(d, subscribed, isBlocked, onSubscribe = { vm.toggleSubscribe() }, onAbout = {
                             scope.launch { pagerState.animateScrollToPage(tabs.lastIndex) }
@@ -334,11 +338,11 @@ private fun ChannelHeader(d: ChannelDetails, subscribed: Boolean, blocked: Boole
 @Composable
 private fun SubscribeButtonWide(subscribed: Boolean, onClick: () -> Unit) {
     val extra = StreamTubeTheme.extra
-    val bg by androidx.compose.animation.animateColorAsState(if (subscribed) extra.chip else extra.subscribe, label = "bg")
-    val fg by androidx.compose.animation.animateColorAsState(if (subscribed) MaterialTheme.colorScheme.onSurface else extra.onSubscribe, label = "fg")
-    androidx.compose.material3.Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = bg, contentColor = fg, modifier = Modifier.fillMaxWidth().height(40.dp)) {
+    val bg by animateColorAsState(if (subscribed) extra.chip else extra.subscribe, label = "bg")
+    val fg by animateColorAsState(if (subscribed) MaterialTheme.colorScheme.onSurface else extra.onSubscribe, label = "fg")
+    Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = bg, contentColor = fg, modifier = Modifier.fillMaxWidth().height(40.dp)) {
         Box(contentAlignment = Alignment.Center) {
-            androidx.compose.animation.AnimatedContent(subscribed, label = "sub") { s ->
+            AnimatedContent(subscribed, label = "sub") { s ->
                 Text(if (s) "Subscribed" else "Subscribe", style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -411,7 +415,7 @@ private fun AboutTab(d: ChannelDetails) {
     }
 }
 
-private val AnnotatedPlaceholder = androidx.compose.ui.text.AnnotatedString("This channel has no description.")
+private val AnnotatedPlaceholder = AnnotatedString("This channel has no description.")
 
 @Composable
 private fun ChannelHeaderSkeleton() {

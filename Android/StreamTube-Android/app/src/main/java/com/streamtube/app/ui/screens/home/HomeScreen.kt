@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle.State
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
@@ -29,6 +31,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.streamtube.app.AppContainer
 import com.streamtube.app.data.ContentFilter
 import com.streamtube.app.data.Kiosk
+import com.streamtube.app.data.PersonalFeed
 import com.streamtube.app.data.SearchFilter
 import com.streamtube.app.data.model.ContentItem
 import com.streamtube.app.data.model.PagedResult
@@ -42,6 +45,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.schabi.newpipe.extractor.Page
 
 /** One Home chip and where its videos come from. */
 sealed class HomeTab(val label: String) {
@@ -63,7 +67,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     private val pagers = HashMap<HomeTab, Pager<ContentItem>>()
 
     /** Kept here so each chip keeps its scroll position while other tabs are open. */
-    val gridStates = HashMap<HomeTab, androidx.compose.foundation.lazy.grid.LazyGridState>()
+    val gridStates = HashMap<HomeTab, LazyGridState>()
 
     val filter = combine(c.settings.settings, c.library.blocked, c.library.history) { s, blocked, history ->
         ContentFilter(s, blocked.map { it.url }.toSet(), history.map { it.videoId }.toSet())
@@ -75,8 +79,8 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         when (tab) {
             HomeTab.ForYou -> Pager(
                 viewModelScope,
-                first = { forYou().let { PagedResult(it, morePage()) } },
-                more = { personal.next().let { PagedResult(it, morePage()) } },
+                first = { PagedResult(forYou(), morePage()) },
+                more = { PagedResult(personal.next(), morePage()) },
                 dedupeKey = { it.key },
             )
             HomeTab.Recent -> Pager(viewModelScope, first = { PagedResult(recent(), null) }, more = { PagedResult(emptyList(), null) }, dedupeKey = { it.key })
@@ -101,7 +105,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    private val personal = com.streamtube.app.data.PersonalFeed(
+    private val personal = PersonalFeed(
         c.db, c.account,
         search = { q -> c.youtube.search(q, SearchFilter.Videos).items },
     )
@@ -122,8 +126,8 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    private fun morePage(): org.schabi.newpipe.extractor.Page? =
-        if (personal.hasMore) org.schabi.newpipe.extractor.Page("streamtube:home") else null
+    private fun morePage(): Page? =
+        if (personal.hasMore) Page("streamtube:home") else null
 
     private suspend fun forYou(): List<ContentItem> {
         val s = c.settings.current
@@ -179,11 +183,11 @@ fun HomeScreen() {
     // Back on Home (or back from the player) after watching something: follow it.
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
     LaunchedEffect(lifecycle) {
-        lifecycle.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { vm.refreshIfWatchedSince() }
+        lifecycle.lifecycle.repeatOnLifecycle(State.RESUMED) { vm.refreshIfWatchedSince() }
     }
     val playing by c.player.state.collectAsState()
     LaunchedEffect(playing.current?.id) { if (playing.current == null) vm.refreshIfWatchedSince() }
-    com.streamtube.app.ui.OnTabReselect(com.streamtube.app.ui.HomeRoute) {
+    OnTabReselect(HomeRoute) {
         val g = gridStates[tab]
         if (g == null || (g.firstVisibleItemIndex == 0 && g.firstVisibleItemScrollOffset == 0)) vm.pager(tab).load(refresh = true)
         else if (g.firstVisibleItemIndex > 12) g.scrollToItem(0) else g.animateScrollToItem(0)
@@ -211,7 +215,7 @@ fun HomeScreen() {
             val filter by vm.filter.collectAsState()
             val progress by vm.progress.collectAsState()
             FeedGrid(
-                gridState = gridStates.getOrPut(t) { androidx.compose.foundation.lazy.grid.LazyGridState() },
+                gridState = gridStates.getOrPut(t) { LazyGridState() },
                 firstGridItemFocusRequester = firstGridItemFocusRequester,
                 state = state,
                 filter = filter,
@@ -231,7 +235,7 @@ fun HomeScreen() {
 /** The shared video grid of Home and its chips: pull to refresh, endless scroll, Shorts shelf. */
 @Composable
 fun FeedGrid(
-    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+    gridState: LazyGridState,
     state: ListState<ContentItem>,
     firstGridItemFocusRequester: FocusRequester,
     filter: ContentFilter?,

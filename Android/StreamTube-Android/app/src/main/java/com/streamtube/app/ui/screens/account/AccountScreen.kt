@@ -75,6 +75,8 @@ import com.streamtube.app.ui.describe
 import com.streamtube.app.ui.theme.StreamTubeTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Sign in, see which sign-ins are active, and sign out. */
 @Composable
@@ -197,7 +199,7 @@ private fun CodeSignIn(dc: DeviceCode, onCancel: () -> Unit, onApproved: (Accoun
         val started = System.currentTimeMillis()
         var interval = dc.intervalSec * 1000L
         while (true) {
-            delay(interval)
+            delay(interval.milliseconds)
             val elapsed = System.currentTimeMillis() - started
             left = (1f - elapsed / (dc.expiresInSec * 1000f)).coerceAtLeast(0f)
             if (left <= 0f) { error = "The code expired."; break }
@@ -207,7 +209,7 @@ private fun CodeSignIn(dc: DeviceCode, onCancel: () -> Unit, onApproved: (Accoun
                     PollResult.SlowDown -> interval += 5000
                     is PollResult.Approved -> { onApproved(r.account); break }
                 }
-            } catch (e: java.io.IOException) {
+            } catch (e: IOException) {
                 // A dropped connection is retried; Google's own refusals end the attempt.
                 if (e.message?.startsWith("Sign-in") == true || e.message?.startsWith("The code") == true) { error = e.message; break }
             }
