@@ -31,8 +31,8 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.streamtube.app.player.PlaybackService
 import com.streamtube.app.ui.ActivityHooks
+import com.streamtube.app.ui.LocalIsTv
 import com.streamtube.app.ui.StreamTubeRoot
-import com.streamtube.app.ui.theme.LocalIsTv
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 

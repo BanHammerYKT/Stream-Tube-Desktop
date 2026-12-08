@@ -9,6 +9,7 @@ import com.streamtube.app.data.prefs.AppSettings
 val LocalContainer = staticCompositionLocalOf<AppContainer> { error("No AppContainer") }
 val LocalSettings = compositionLocalOf { AppSettings() }
 val LocalActions = staticCompositionLocalOf<AppActions> { error("No AppActions") }
+val LocalIsTv = staticCompositionLocalOf { false }
 
 /** Navigation and app-wide actions any screen can trigger. */
 interface AppActions {

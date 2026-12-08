@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -34,12 +33,8 @@ import com.streamtube.app.data.SearchFilter
 import com.streamtube.app.data.model.ContentItem
 import com.streamtube.app.data.model.PagedResult
 import com.streamtube.app.data.model.VideoItem
-import com.streamtube.app.ui.ListState
-import com.streamtube.app.ui.LocalContainer
-import com.streamtube.app.ui.LocalSettings
-import com.streamtube.app.ui.Pager
+import com.streamtube.app.ui.*
 import com.streamtube.app.ui.components.*
-import com.streamtube.app.ui.theme.LocalIsTv
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope

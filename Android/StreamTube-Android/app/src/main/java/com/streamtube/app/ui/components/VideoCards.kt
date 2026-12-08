@@ -40,7 +40,7 @@ import com.streamtube.app.data.services.Branding
 import com.streamtube.app.ui.LocalActions
 import com.streamtube.app.ui.LocalContainer
 import com.streamtube.app.ui.LocalSettings
-import com.streamtube.app.ui.theme.LocalIsTv
+import com.streamtube.app.ui.LocalIsTv
 import com.streamtube.app.ui.theme.StreamTubeTheme
 import com.streamtube.app.util.Format
 import com.streamtube.app.util.FormatTV

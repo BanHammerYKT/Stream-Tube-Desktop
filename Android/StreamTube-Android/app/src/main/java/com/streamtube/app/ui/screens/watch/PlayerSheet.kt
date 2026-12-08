@@ -1,38 +1,20 @@
 package com.streamtube.app.ui.screens.watch
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
+import androidx.annotation.OptIn
+import androidx.compose.animation.*
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -42,23 +24,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale.Companion.Crop
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -70,12 +44,17 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import com.streamtube.app.data.model.VideoItem
 import com.streamtube.app.player.PlayerManager
+import com.streamtube.app.ui.LocalActions
 import com.streamtube.app.ui.LocalContainer
+import com.streamtube.app.ui.LocalIsTv
 import com.streamtube.app.ui.LocalSettings
 import com.streamtube.app.ui.components.rememberBranding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Where the player sheet is: 1 = full watch page, 0 = mini player above the bottom bar. */
 @Stable
@@ -106,10 +85,10 @@ class SheetProgress(initial: Float) {
         private set
     var targetValue by mutableFloatStateOf(initial)
         private set
-    private val mutex = androidx.compose.foundation.MutatorMutex()
+    private val mutex = MutatorMutex()
 
     /** Stops any animation so the finger owns the sheet. */
-    suspend fun stop() = mutex.mutate(androidx.compose.foundation.MutatePriority.UserInput) { targetValue = value }
+    suspend fun stop() = mutex.mutate(MutatePriority.UserInput) { targetValue = value }
 
     /** Moves by [delta] (in progress units) if no animation is running; returns what didn't fit. */
     fun dragBy(delta: Float): Float {
@@ -127,7 +106,7 @@ class SheetProgress(initial: Float) {
 
     suspend fun animateTo(target: Float, velocity: Float = 0f) = mutex.mutate {
         targetValue = target
-        androidx.compose.animation.core.animate(value, target, velocity, spring(dampingRatio = 0.88f, stiffness = 900f)) { v, _ -> value = v }
+        animate(value, target, velocity, spring(dampingRatio = 0.88f, stiffness = 900f)) { v, _ -> value = v }
     }
 }
 
@@ -141,6 +120,7 @@ fun PlayerSheet(
     onClosed: () -> Unit,
     onPipRectChanged: (android.graphics.Rect?) -> Unit = {},
 ) {
+    val isTv = LocalIsTv.current
     val c = LocalContainer.current
     val settings = LocalSettings.current
     val vm: WatchViewModel = viewModel { WatchViewModel(c) }
@@ -212,16 +192,16 @@ fun PlayerSheet(
                     val pulled = sheet.pullUp
                     if (pulled > 0f) {
                         if (pulled > 0.35f || velocity < -2500f) sheet.fullscreen = true
-                        androidx.compose.animation.core.animate(pulled, 0f, animationSpec = spring(stiffness = Spring.StiffnessMedium)) { v, _ -> sheet.pullUp = v }
+                        animate(pulled, 0f, animationSpec = spring(stiffness = Spring.StiffnessMedium)) { v, _ -> sheet.pullUp = v }
                         return@launch
                     }
                     val dismissed = sheet.dismiss
                     if (dismissed > 0f) {
                         if (dismissed > 0.5f || velocity > 1500f) {
-                            androidx.compose.animation.core.animate(dismissed, 1f) { x, _ -> sheet.dismiss = x }
+                            animate(dismissed, 1f) { x, _ -> sheet.dismiss = x }
                             manager.stop(); onClosed()
                             sheet.dismiss = 0f
-                        } else androidx.compose.animation.core.animate(dismissed, 0f, animationSpec = spring(stiffness = Spring.StiffnessMedium)) { x, _ -> sheet.dismiss = x }
+                        } else animate(dismissed, 0f, animationSpec = spring(stiffness = Spring.StiffnessMedium)) { x, _ -> sheet.dismiss = x }
                         return@launch
                     }
                     val v = -velocity / rangePx
@@ -245,7 +225,7 @@ fun PlayerSheet(
 
             // Details below the video (or beside it on wide screens).
             if (p > 0.01f && !sheet.fullscreen) {
-                if (wide) {
+                if (wide && !isTv) {
                     Box(Modifier.offset(x = videoWExpanded).width(fullW - videoWExpanded).fillMaxHeight().padding(top = topPad).graphicsLayer { alpha = detailAlpha }) {
                         WatchDetails(manager, state, vm, onPanel = { sheet.panel = it }, onDownload = onDownload, onSave = onSave)
                     }
@@ -274,7 +254,7 @@ fun PlayerSheet(
             // In fullscreen a side panel (comments, chapters, chat) takes the right of the screen and the
             // picture moves into the space left of it, whole, like YouTube's.
             val panelW = (fullW * 0.42f).coerceIn(300.dp, 440.dp)
-            val sideW by androidx.compose.animation.core.animateDpAsState(if (sheet.fullscreen && sheet.panel != null) panelW else 0.dp, label = "sidePanel")
+            val sideW by animateDpAsState(if (sheet.fullscreen && sheet.panel != null) panelW else 0.dp, label = "sidePanel")
             var moreVideos by remember { mutableStateOf(false) }
             LaunchedEffect(sheet.fullscreen, current.id) { moreVideos = false }
             Box(
@@ -282,7 +262,7 @@ fun PlayerSheet(
                     .graphicsLayer {
                         val k = 1f + 0.06f * sheet.pullUp
                         scaleX = k; scaleY = k
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                        transformOrigin = TransformOrigin(0.5f, 0f)
                     }
                     .background(Color.Black).then(dragModifier)
             ) {
@@ -290,11 +270,11 @@ fun PlayerSheet(
                     if (state.audioOnly || state.details == null && state.loading) {
                         coil3.compose.AsyncImage(
                             model = current.thumbnail, contentDescription = null,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                            contentScale = Crop, modifier = Modifier.fillMaxSize(),
                         )
                     }
                     if (!state.audioOnly) {
-                        androidx.compose.runtime.key(manager.player) {
+                        key(manager.player) {
                             VideoSurface(
                                 manager.player,
                                 Modifier.fillMaxSize().onGloballyPositioned { coords ->
@@ -317,7 +297,7 @@ fun PlayerSheet(
                             onCollapse = { scope.launch { sheet.collapse() } },
                             onOpenSettings = { showSettings = true },
                             onOpenChapters = { sheet.panel = WatchPanel.Chapters },
-                            onSwipeUp = { if (state.details?.related?.any { it is com.streamtube.app.data.model.VideoItem } == true) moreVideos = true },
+                            onSwipeUp = { if (state.details?.related?.any { it is VideoItem } == true) moreVideos = true },
                             fullscreenActions = {
                                 FullscreenActions(
                                     vm, state,
@@ -329,7 +309,7 @@ fun PlayerSheet(
                             modifier = Modifier.alpha(((p - 0.6f) / 0.4f).coerceIn(0f, 1f)),
                         )
                     }
-                    val appActions = com.streamtube.app.ui.LocalActions.current
+                    val appActions = LocalActions.current
                     val cards by vm.endScreen.collectAsState()
                     val pos by manager.progress.collectAsState()
                     if (p > 0.6f && cards.isNotEmpty() && !moreVideos) EndScreenOverlay(
@@ -337,27 +317,27 @@ fun PlayerSheet(
                         onOpen = { card -> card.open(manager, appActions) { sheet.fullscreen = false } },
                     )
                     if (p > 0.6f) UpNextOverlay(state, manager, sheet.fullscreen)
-                    androidx.compose.animation.AnimatedVisibility(
+                    AnimatedVisibility(
                         sheet.fullscreen && moreVideos, Modifier.align(Alignment.BottomCenter),
-                        enter = androidx.compose.animation.slideInVertically { it } + fadeIn(),
-                        exit = androidx.compose.animation.slideOutVertically { it } + fadeOut(),
+                        enter = slideInVertically { it } + fadeIn(),
+                        exit = slideOutVertically { it } + fadeOut(),
                     ) {
-                        val related = state.details?.related.orEmpty().filterIsInstance<com.streamtube.app.data.model.VideoItem>().filter { !it.isShort }
+                        val related = state.details?.related.orEmpty().filterIsInstance<VideoItem>().filter { !it.isShort }
                         MoreVideosShelf(related, onPlay = { v -> moreVideos = false; manager.play(v) }, onClose = { moreVideos = false })
                     }
                 }
                 // Fullscreen: chapters, comments and the rest open beside the video, as on YouTube.
-                androidx.compose.animation.AnimatedVisibility(
+                AnimatedVisibility(
                     sheet.fullscreen && sheet.panel != null, Modifier.align(Alignment.CenterEnd),
-                    enter = androidx.compose.animation.slideInHorizontally { it } + fadeIn(),
-                    exit = androidx.compose.animation.slideOutHorizontally { it } + fadeOut(),
+                    enter = slideInHorizontally { it } + fadeIn(),
+                    exit = slideOutHorizontally { it } + fadeOut(),
                 ) {
                     var lastPanel by remember { mutableStateOf(sheet.panel) }
                     sheet.panel?.let { lastPanel = it }
                     Box(
                         Modifier.fillMaxHeight().width(panelW)
                             .background(MaterialTheme.colorScheme.background)
-                            .windowInsetsPadding(WindowInsets.navigationBars.only(androidx.compose.foundation.layout.WindowInsetsSides.End))
+                            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.End))
                     ) {
                         lastPanel?.let { PanelContent(it, manager, state, vm, onLink, closable = true) { sheet.panel = null } }
                     }
@@ -418,6 +398,7 @@ private fun PanelContent(
 }
 
 /** Live playback statistics, like the desktop app's Stats for nerds. */
+@OptIn(UnstableApi::class)
 @Composable
 private fun StatsOverlay(manager: PlayerManager, modifier: Modifier) {
     val text by produceState("") {
@@ -436,7 +417,7 @@ private fun StatsOverlay(manager: PlayerManager, modifier: Modifier) {
                 append("Speed: ${p.playbackParameters.speed}x  Volume: ${(p.volume * 100).toInt()}%")
                 if (p.duration != C.TIME_UNSET) append("\nDuration: ${p.duration / 1000}s")
             }
-            delay(500)
+            delay(500.milliseconds)
         }
     }
     Text(

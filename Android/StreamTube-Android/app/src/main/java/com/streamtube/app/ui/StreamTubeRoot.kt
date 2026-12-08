@@ -63,7 +63,6 @@ import com.streamtube.app.ui.screens.subscriptions.SubscriptionsScreen
 import com.streamtube.app.ui.screens.watch.PlayerSheet
 import com.streamtube.app.ui.screens.watch.PlayerSheetState
 import com.streamtube.app.ui.screens.watch.VideoSurface
-import com.streamtube.app.ui.theme.LocalIsTv
 import com.streamtube.app.ui.theme.StreamTubeTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch

@@ -24,10 +24,8 @@ import com.streamtube.app.ui.LocalActions
 import com.streamtube.app.ui.LocalContainer
 import com.streamtube.app.ui.LocalSettings
 import com.streamtube.app.ui.components.BackTopBar
-import com.streamtube.app.ui.components.MainTopBar
 import com.streamtube.app.ui.components.StateMessage
 import com.streamtube.app.ui.components.VideoRow
-import com.streamtube.app.ui.theme.LocalIsTv
 import com.streamtube.app.ui.theme.StreamTubeTheme
 import kotlinx.coroutines.launch
 import java.time.Instant
